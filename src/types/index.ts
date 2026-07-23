@@ -5,6 +5,7 @@ export type RecurringFrequency = 'weekly' | 'biweekly' | 'monthly' | 'quarterly'
 export type InvoiceStatus = 'unpaid' | 'paid' | 'overdue';
 export type MapPinStatus = 'sold' | 'interested' | 'not-home' | 'not-interested' | 'callback';
 export type PaymentMethod = 'cash' | 'check' | 'card' | 'zelle' | 'venmo' | 'other';
+export type ExpenseCategory = 'supplies' | 'gas' | 'equipment' | 'marketing' | 'other';
 export type ActivityType =
   | 'customer-added'
   | 'job-completed'
@@ -69,9 +70,21 @@ export interface Job {
   recurringFrequency?: RecurringFrequency;
   parentJobId?: number;
   completedAt?: Date;
+  clockedInAt?: Date;
+  clockedOutAt?: Date;
   photos: string[];
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface Expense {
+  id?: number;
+  amount: number;
+  category: ExpenseCategory;
+  description: string;
+  date: Date;
+  jobId?: number;
+  createdAt: Date;
 }
 
 export interface Invoice {
@@ -140,4 +153,7 @@ export interface BusinessSettings {
   serviceArea: string;
   logo?: string;
   monthlyGoal?: number;
+  venmoPhone?: string;
+  zellePhone?: string;
+  googleReviewLink?: string;
 }

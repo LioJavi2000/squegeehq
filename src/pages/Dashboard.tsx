@@ -5,7 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import {
   Calendar, AlertCircle, TrendingUp, Clock, CheckCircle2,
   ArrowRight, Activity, Zap, DollarSign, Users, Map, Plus,
-  Target, AlertTriangle, ChevronRight,
+  Target, AlertTriangle, ChevronRight, Navigation, Receipt,
 } from 'lucide-react'
 import { db } from '../db/database'
 import { formatCurrency } from '../utils/format'
@@ -51,6 +51,7 @@ export default function Dashboard() {
   const jobs = useLiveQuery(() => db.jobs.toArray()) ?? []
   const customers = useLiveQuery(() => db.customers.toArray()) ?? []
   const invoices = useLiveQuery(() => db.invoices.toArray()) ?? []
+  const expenses = useLiveQuery(() => db.expenses.toArray()) ?? []
   const activityLog = useLiveQuery(() =>
     db.activityLog.orderBy('createdAt').reverse().limit(8).toArray()
   ) ?? []
@@ -108,6 +109,15 @@ export default function Dashboard() {
 
   const monthlyGoal = biz?.monthlyGoal ?? 0
   const goalProgress = monthlyGoal > 0 ? Math.min(100, Math.round((revenueMonth / monthlyGoal) * 100)) : 0
+
+  // Profit margin
+  const monthExpenses = expenses.filter(e => {
+    const d = new Date(e.date)
+    return d >= monthStart && d <= monthEnd
+  })
+  const totalExpensesMonth = monthExpenses.reduce((s, e) => s + e.amount, 0)
+  const profitMonth = revenueMonth - totalExpensesMonth
+  const profitMargin = revenueMonth > 0 ? Math.round((profitMonth / revenueMonth) * 100) : 0
 
   // Earnings per completed job this week
   const weekCompletedJobs = jobs.filter(j =>
@@ -248,6 +258,22 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Profit margin (only shows when expenses logged) */}
+      {totalExpensesMonth > 0 && (
+        <div className="grid grid-cols-2 gap-3">
+          <div className="stat-card border-l-4 border-red-300">
+            <p className="text-xs text-gray-500 dark:text-gray-400">Expenses</p>
+            <p className="text-xl font-bold text-red-500 mt-0.5">{formatCurrency(totalExpensesMonth)}</p>
+            <Link to="/expenses" className="text-xs text-gray-400 mt-0.5 block">View all →</Link>
+          </div>
+          <div className={`stat-card border-l-4 ${profitMonth >= 0 ? 'border-emerald-400' : 'border-red-400'}`}>
+            <p className="text-xs text-gray-500 dark:text-gray-400">Net Profit</p>
+            <p className={`text-xl font-bold mt-0.5 ${profitMonth >= 0 ? 'text-emerald-600' : 'text-red-500'}`}>{formatCurrency(profitMonth)}</p>
+            <p className="text-xs text-gray-400 mt-0.5">{profitMargin}% margin</p>
+          </div>
+        </div>
+      )}
+
       {/* Outstanding */}
       {outstandingCount > 0 && (
         <Link to="/invoices" className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800 active:scale-[0.99] transition-transform">
@@ -317,9 +343,16 @@ export default function Dashboard() {
             Today's Route
             {todayJobs.length > 0 && <span className="ml-2 text-xs text-gray-400">{todayJobs.filter(j => ['completed','paid'].includes(j.status)).length}/{todayJobs.length} done</span>}
           </h2>
-          <Link to="/jobs" className="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1">
-            All <ArrowRight size={12} />
-          </Link>
+          <div className="flex items-center gap-2">
+            {todayJobs.length > 0 && (
+              <Link to="/route" className="flex items-center gap-1 text-xs text-emerald-600 font-medium">
+                <Navigation size={11} /> Map
+              </Link>
+            )}
+            <Link to="/jobs" className="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1">
+              All <ArrowRight size={12} />
+            </Link>
+          </div>
         </div>
         {todayJobs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">

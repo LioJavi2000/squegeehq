@@ -39,7 +39,7 @@ TOTAL: ${formatCurrencyDecimal(invoice.total)}
 ━━━━━━━━━━━━━━━━━━
 
 Thank you for your business! 🙏
-Pay via: Cash · Check · Zelle · Venmo
+Pay via Cash, Zelle ${biz?.zellePhone ?? ''}, or Venmo @${biz?.venmoPhone ?? ''}
 Questions? ${bizPhone}`
 }
 
@@ -107,7 +107,7 @@ function generateInvoiceHTML(
     </div>
     ${invoice.status === 'paid' ? `<div style="margin-top:16px;background:#ecfdf5;border-radius:8px;padding:12px;text-align:center;color:#059669;font-weight:700">✓ PAID${invoice.paidAt ? ' — ' + formatDate(new Date(invoice.paidAt)) : ''}</div>` : ''}
     <div style="margin-top:32px;padding-top:24px;border-top:1px solid #e5e7eb;text-align:center">
-      <p style="color:#6b7280;font-size:14px;margin-bottom:8px">We accept Cash · Check · Zelle · Venmo</p>
+      <p style="color:#6b7280;font-size:14px;margin-bottom:8px">Pay via Cash · Zelle: ${biz?.zellePhone ?? ''} · Venmo: @${biz?.venmoPhone ?? ''}</p>
       <p style="color:#2563eb;font-weight:600;font-size:15px">Thank you for your business! 🙏</p>
     </div>
   </div>
@@ -369,6 +369,41 @@ export default function Invoices() {
                 <Download size={16} /> Download PDF
               </button>
             </div>
+
+            {/* Venmo / Zelle */}
+            {(biz?.venmoPhone || biz?.zellePhone) && selectedInvoice.status !== 'paid' && (
+              <div className="border border-gray-200 dark:border-gray-700 rounded-xl p-3 space-y-2">
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wide">Digital Payment</p>
+                {biz?.venmoPhone && (
+                  <a
+                    href={`venmo://paycharge?txn=pay&recipients=${biz.venmoPhone}&amount=${selectedInvoice.total.toFixed(2)}&note=INV-${String(selectedInvoice.id).padStart(4,'0')}`}
+                    className="flex items-center gap-3 p-2.5 rounded-xl bg-[#3d95ce]/10 active:scale-95 transition-transform"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-[#3d95ce] flex items-center justify-center text-white font-bold text-sm flex-shrink-0">V</div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">Pay via Venmo</p>
+                      <p className="text-xs text-gray-500">@{biz.venmoPhone}</p>
+                    </div>
+                    <span className="text-sm font-bold text-[#3d95ce]">{formatCurrencyDecimal(selectedInvoice.total)}</span>
+                  </a>
+                )}
+                {biz?.zellePhone && (
+                  <div className="flex items-center gap-3 p-2.5 rounded-xl bg-purple-50 dark:bg-purple-900/10">
+                    <div className="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center text-white font-bold text-sm flex-shrink-0">Z</div>
+                    <div className="flex-1">
+                      <p className="text-sm font-semibold text-gray-900 dark:text-white">Pay via Zelle</p>
+                      <p className="text-xs text-gray-500">{biz.zellePhone}</p>
+                    </div>
+                    <button
+                      onClick={() => navigator.clipboard?.writeText(biz.zellePhone!)}
+                      className="text-xs text-purple-600 font-medium"
+                    >
+                      Copy
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
 
             {selectedInvoice.status !== 'paid' && (
               <div className="space-y-3 pt-3 border-t border-gray-100 dark:border-gray-800">

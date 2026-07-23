@@ -8,6 +8,7 @@ import type {
   Service,
   ActivityLog,
   BusinessSettings,
+  Expense,
 } from '../types';
 
 export class SqueegeeDB extends Dexie {
@@ -19,6 +20,7 @@ export class SqueegeeDB extends Dexie {
   services!: Table<Service>;
   activityLog!: Table<ActivityLog>;
   settings!: Table<BusinessSettings>;
+  expenses!: Table<Expense>;
 
   constructor() {
     super('SqueegeeHQ');
@@ -32,6 +34,18 @@ export class SqueegeeDB extends Dexie {
       services: '++id, name, category, active',
       activityLog: '++id, type, createdAt',
       settings: '++id',
+    });
+
+    this.version(2).stores({
+      customers: '++id, name, status, type, createdAt',
+      jobs: '++id, customerId, status, scheduledDate, createdAt',
+      invoices: '++id, jobId, customerId, status, dueDate, createdAt',
+      mapPins: '++id, status, knockedAt',
+      crewMembers: '++id, name, active',
+      services: '++id, name, category, active',
+      activityLog: '++id, type, createdAt',
+      settings: '++id',
+      expenses: '++id, category, date, createdAt',
     });
   }
 }

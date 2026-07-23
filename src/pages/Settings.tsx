@@ -25,6 +25,9 @@ export default function Settings() {
     address: { street: '', city: '', state: 'CA', zip: '' },
     serviceArea: '',
     monthlyGoal: 0,
+    venmoPhone: '7149288722',
+    zellePhone: '7149288722',
+    googleReviewLink: '',
   })
 
   useEffect(() => {
@@ -36,6 +39,9 @@ export default function Settings() {
         address: { ...currentSettings.address },
         serviceArea: currentSettings.serviceArea,
         monthlyGoal: currentSettings.monthlyGoal ?? 0,
+        venmoPhone: currentSettings.venmoPhone ?? '7149288722',
+        zellePhone: currentSettings.zellePhone ?? '7149288722',
+        googleReviewLink: currentSettings.googleReviewLink ?? '',
       })
     }
   }, [currentSettings?.id])
@@ -236,6 +242,29 @@ export default function Settings() {
               onChange={e => setBizForm(f => ({ ...f, monthlyGoal: Number(e.target.value) }))}
               placeholder="e.g. 5000"
             />
+            <div className="border-t border-gray-100 dark:border-gray-700 pt-5 mt-2">
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-4">Payment & Reviews</h3>
+              <div className="space-y-3">
+                <Input
+                  label="Venmo Phone / Handle"
+                  value={bizForm.venmoPhone ?? ''}
+                  onChange={e => setBizForm(f => ({ ...f, venmoPhone: e.target.value }))}
+                  placeholder="7149288722"
+                />
+                <Input
+                  label="Zelle Phone Number"
+                  value={bizForm.zellePhone ?? ''}
+                  onChange={e => setBizForm(f => ({ ...f, zellePhone: e.target.value }))}
+                  placeholder="7149288722"
+                />
+                <Input
+                  label="Google Review Link"
+                  value={bizForm.googleReviewLink ?? ''}
+                  onChange={e => setBizForm(f => ({ ...f, googleReviewLink: e.target.value }))}
+                  placeholder="https://g.page/r/YOUR_ID/review"
+                />
+              </div>
+            </div>
             <div className="flex items-center gap-3 pt-2">
               <Button type="submit" loading={saving} icon={<Save size={14} />}>Save Changes</Button>
               {saved && <span className="text-sm text-emerald-600 font-medium">✓ Saved!</span>}

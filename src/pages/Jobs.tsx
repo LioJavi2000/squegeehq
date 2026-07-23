@@ -8,8 +8,8 @@ import interactionPlugin from '@fullcalendar/interaction'
 import listPlugin from '@fullcalendar/list'
 import type { EventInput, EventDropArg, EventClickArg } from '@fullcalendar/core'
 import {
-  Plus, List, Calendar as CalIcon, Filter, ChevronDown, X,
-  Clock, DollarSign, RotateCcw, User,
+  Plus, List, Calendar as CalIcon, X,
+  Clock, DollarSign, RotateCcw, Star, Share2,
 } from 'lucide-react'
 import { db } from '../db/database'
 import { formatCurrency, formatDuration } from '../utils/format'
@@ -111,6 +111,32 @@ export default function Jobs() {
       })
     }
     setShowDetail(false)
+  }
+
+  const handleClockIn = async (job: Job) => {
+    await db.jobs.update(job.id!, { status: 'in-progress', clockedInAt: new Date(), updatedAt: new Date() })
+    setSelectedJob(prev => prev ? { ...prev, status: 'in-progress', clockedInAt: new Date() } : prev)
+  }
+
+  const handleClockOut = async (job: Job) => {
+    const now = new Date()
+    await db.jobs.update(job.id!, { clockedOutAt: now, updatedAt: now })
+    setSelectedJob(prev => prev ? { ...prev, clockedOutAt: now } : prev)
+  }
+
+  const handleSendReview = async (job: Job) => {
+    const customer = customers.find(c => c.id === job.customerId)
+    const settingsList = await db.settings.toArray()
+    const biz = settingsList[0]
+    const reviewLink = biz?.googleReviewLink || 'https://g.page/r/PLACEHOLDER/review'
+    const text = `Hi ${customer?.name ?? 'there'}! Thanks for choosing ${biz?.name ?? 'us'} today! We'd love a quick Google review — it helps small businesses like ours so much:\n${reviewLink}\n\nThank you! 🙏`
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'Google Review Request', text })
+      } else {
+        await navigator.clipboard.writeText(text)
+      }
+    } catch { /* user cancelled */ }
   }
 
   const handleCreateInvoice = async (job: Job) => {
@@ -329,6 +355,31 @@ export default function Jobs() {
               </div>
             )}
 
+            {/* Time clock */}
+            {(selectedJob.status === 'scheduled' || selectedJob.status === 'in-progress') && (
+              <div className="bg-gray-50 dark:bg-gray-800 rounded-xl p-3 flex items-center gap-3">
+                <Clock size={16} className="text-gray-400 flex-shrink-0" />
+                <div className="flex-1 text-sm">
+                  {!selectedJob.clockedInAt && <span className="text-gray-500">Ready to start?</span>}
+                  {selectedJob.clockedInAt && !selectedJob.clockedOutAt && (
+                    <span className="text-amber-600 font-medium">On-site — clock running</span>
+                  )}
+                  {selectedJob.clockedInAt && selectedJob.clockedOutAt && (
+                    <span className="text-emerald-600 font-medium">
+                      {Math.round((new Date(selectedJob.clockedOutAt).getTime() - new Date(selectedJob.clockedInAt).getTime()) / 60000)}m on-site
+                      {' · '}{formatCurrency(Math.round(selectedJob.totalPrice / ((new Date(selectedJob.clockedOutAt).getTime() - new Date(selectedJob.clockedInAt).getTime()) / 3600000)))}/hr
+                    </span>
+                  )}
+                </div>
+                {!selectedJob.clockedInAt && (
+                  <Button size="xs" variant="primary" onClick={() => handleClockIn(selectedJob)}>Clock In</Button>
+                )}
+                {selectedJob.clockedInAt && !selectedJob.clockedOutAt && (
+                  <Button size="xs" variant="secondary" onClick={() => handleClockOut(selectedJob)}>Clock Out</Button>
+                )}
+              </div>
+            )}
+
             {/* Status actions */}
             <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
               {selectedJob.status === 'scheduled' && (
@@ -349,6 +400,12 @@ export default function Jobs() {
               {selectedJob.status === 'completed' && (
                 <Button size="sm" variant="success" onClick={() => handleUpdateStatus(selectedJob, 'paid')}>
                   Mark as Paid (Cash)
+                </Button>
+              )}
+              {(selectedJob.status === 'completed' || selectedJob.status === 'paid') && (
+                <Button size="sm" icon={<Star size={12} />} onClick={() => handleSendReview(selectedJob)}
+                  className="bg-amber-500 hover:bg-amber-600 text-white border-0">
+                  Send Review Request
                 </Button>
               )}
               {selectedJob.status !== 'cancelled' && selectedJob.status !== 'paid' && (

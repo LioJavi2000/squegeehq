@@ -9,6 +9,8 @@ import SalesMap from './pages/SalesMap'
 import Invoices from './pages/Invoices'
 import Reports from './pages/Reports'
 import Settings from './pages/Settings'
+import RouteMap from './pages/RouteMap'
+import Expenses from './pages/Expenses'
 
 export default function App() {
   const [darkMode, setDarkMode] = useState(() => {
@@ -38,6 +40,8 @@ export default function App() {
             <Route path="invoices" element={<Invoices />} />
             <Route path="reports" element={<Reports />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="route" element={<RouteMap />} />
+            <Route path="expenses" element={<Expenses />} />
           </Route>
         </Routes>
       </BrowserRouter>

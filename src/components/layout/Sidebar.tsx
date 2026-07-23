@@ -1,15 +1,17 @@
 import { NavLink } from 'react-router-dom'
 import {
   LayoutDashboard, Users, Calendar, Map, FileText,
-  BarChart3, Settings, X, Droplets,
+  BarChart3, Settings, X, Droplets, Navigation, Receipt,
 } from 'lucide-react'
 
 const navItems = [
   { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard' },
   { to: '/customers', icon: Users, label: 'Customers' },
   { to: '/jobs', icon: Calendar, label: 'Jobs & Schedule' },
+  { to: '/route', icon: Navigation, label: 'Today\'s Route' },
   { to: '/map', icon: Map, label: 'Sales Map' },
   { to: '/invoices', icon: FileText, label: 'Invoices' },
+  { to: '/expenses', icon: Receipt, label: 'Expenses' },
   { to: '/reports', icon: BarChart3, label: 'Reports' },
   { to: '/settings', icon: Settings, label: 'Settings' },
 ]
