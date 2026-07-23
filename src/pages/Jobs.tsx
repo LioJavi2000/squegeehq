@@ -115,8 +115,7 @@ export default function Jobs() {
 
   const handleCreateInvoice = async (job: Job) => {
     const now = new Date()
-    const due = new Date(now)
-    due.setDate(due.getDate() + 30)
+    const due = new Date(job.scheduledDate)
     await db.invoices.add({
       jobId: job.id!,
       customerId: job.customerId,

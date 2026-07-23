@@ -24,6 +24,7 @@ export default function Settings() {
     email: '',
     address: { street: '', city: '', state: 'CA', zip: '' },
     serviceArea: '',
+    monthlyGoal: 0,
   })
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export default function Settings() {
         email: currentSettings.email,
         address: { ...currentSettings.address },
         serviceArea: currentSettings.serviceArea,
+        monthlyGoal: currentSettings.monthlyGoal ?? 0,
       })
     }
   }, [currentSettings?.id])
@@ -225,6 +227,14 @@ export default function Settings() {
               value={bizForm.serviceArea}
               onChange={e => setBizForm(f => ({ ...f, serviceArea: e.target.value }))}
               placeholder="Sacramento Metro Area, CA"
+            />
+            <Input
+              label="Monthly Revenue Goal ($)"
+              type="number"
+              min={0}
+              value={bizForm.monthlyGoal ?? 0}
+              onChange={e => setBizForm(f => ({ ...f, monthlyGoal: Number(e.target.value) }))}
+              placeholder="e.g. 5000"
             />
             <div className="flex items-center gap-3 pt-2">
               <Button type="submit" loading={saving} icon={<Save size={14} />}>Save Changes</Button>

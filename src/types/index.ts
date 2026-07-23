@@ -139,4 +139,5 @@ export interface BusinessSettings {
   address: Address;
   serviceArea: string;
   logo?: string;
+  monthlyGoal?: number;
 }

@@ -6,17 +6,23 @@
   html {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
-    /* Prevent double-tap zoom on buttons/links */
     touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
   }
 
-  /* Safe area for notched phones (iPhone) */
+  /* Minimum tap target size */
+  button, a, [role="button"] {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  input, select, textarea {
+    font-size: 16px !important; /* prevents iOS zoom on focus */
+  }
+
+  /* Safe area for notched phones */
   .safe-area-pb {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  * {
-    box-sizing: border-box;
+    padding-bottom: max(env(safe-area-inset-bottom), 8px);
   }
 
   /* FullCalendar overrides */
@@ -30,7 +36,13 @@
     --fc-today-bg-color: #eff6ff;
     --fc-event-bg-color: #2563eb;
     --fc-event-border-color: #1d4ed8;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
+  }
+
+  .fc .fc-button {
+    padding: 8px 12px;
+    min-height: 36px;
+    min-width: unset;
   }
 
   .dark .fc {
@@ -53,31 +65,38 @@
   /* Leaflet overrides */
   .leaflet-container {
     font-family: 'Inter', sans-serif;
-    border-radius: 0.75rem;
   }
 
   .leaflet-popup-content-wrapper {
-    border-radius: 0.75rem;
-    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
+    border-radius: 1rem;
+    box-shadow: 0 20px 40px -10px rgba(0,0,0,0.2);
   }
 
   .leaflet-popup-content {
     margin: 12px 16px;
     font-size: 0.875rem;
   }
+
+  .leaflet-control-zoom a {
+    width: 36px !important;
+    height: 36px !important;
+    line-height: 36px !important;
+    font-size: 18px !important;
+  }
 }
 
 @layer components {
   .stat-card {
-    @apply bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700;
+    @apply bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700;
   }
 
   .page-header {
-    @apply text-2xl font-bold text-gray-900 dark:text-white;
+    @apply text-xl font-bold text-gray-900 dark:text-white;
   }
 
-  .section-title {
-    @apply text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider;
+  /* Mobile-first button sizing */
+  .btn-mobile {
+    @apply min-h-[48px] px-5 rounded-xl font-semibold text-base active:scale-95 transition-transform;
   }
 }
 
@@ -95,4 +114,33 @@
     background-color: #d1d5db;
     border-radius: 2px;
   }
+
+  .active-scale {
+    @apply active:scale-95 transition-transform;
+  }
+}
+
+/* Print styles for invoice */
+@media print {
+  #invoice-print-area {
+    display: block !important;
+  }
+}
+
+@keyframes slide-up {
+  from { transform: translateY(100%); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(-8px) translateX(-50%); }
+  to { opacity: 1; transform: translateY(0) translateX(-50%); }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out forwards;
 }

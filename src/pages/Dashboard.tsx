@@ -5,6 +5,7 @@ import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContaine
 import {
   Calendar, AlertCircle, TrendingUp, Clock, CheckCircle2,
   ArrowRight, Activity, Zap, DollarSign, Users, Map, Plus,
+  Target, AlertTriangle, ChevronRight,
 } from 'lucide-react'
 import { db } from '../db/database'
 import { formatCurrency } from '../utils/format'
@@ -53,6 +54,8 @@ export default function Dashboard() {
   const activityLog = useLiveQuery(() =>
     db.activityLog.orderBy('createdAt').reverse().limit(8).toArray()
   ) ?? []
+  const settingsList = useLiveQuery(() => db.settings.toArray()) ?? []
+  const biz = settingsList[0]
 
   const { start: weekStart, end: weekEnd } = getWeekRange(today)
   const { start: monthStart, end: monthEnd } = getMonthRange(today)
@@ -74,6 +77,7 @@ export default function Dashboard() {
   const countYear = useCountUp(revenueYear)
   const countAllTime = useCountUp(revenueAllTime)
 
+  const overdueInvoices = invoices.filter(i => i.status === 'overdue')
   const outstandingTotal = invoices
     .filter(i => i.status === 'unpaid' || i.status === 'overdue')
     .reduce((sum, i) => sum + i.total, 0)
@@ -101,6 +105,29 @@ export default function Dashboard() {
 
   const customerMap: Record<number, string> = {}
   customers.forEach(c => { if (c.id) customerMap[c.id] = c.name })
+
+  const monthlyGoal = biz?.monthlyGoal ?? 0
+  const goalProgress = monthlyGoal > 0 ? Math.min(100, Math.round((revenueMonth / monthlyGoal) * 100)) : 0
+
+  // Earnings per completed job this week
+  const weekCompletedJobs = jobs.filter(j =>
+    ['completed', 'paid', 'invoiced'].includes(j.status) &&
+    isInRange(new Date(j.scheduledDate), weekStart, weekEnd)
+  )
+  const avgJobValue = weekCompletedJobs.length > 0
+    ? Math.round(weekCompletedJobs.reduce((s, j) => s + j.totalPrice, 0) / weekCompletedJobs.length)
+    : 0
+
+  const handleCompleteJob = async (jobId: number) => {
+    await db.jobs.update(jobId, { status: 'completed', updatedAt: new Date() })
+    await db.activityLog.add({
+      type: 'job-completed',
+      description: `Job completed for ${customerMap[jobs.find(j => j.id === jobId)?.customerId ?? 0] ?? 'customer'}`,
+      relatedId: jobId,
+      relatedType: 'job',
+      createdAt: new Date(),
+    })
+  }
 
   const isEmpty = customers.length === 0 && jobs.length === 0
 
@@ -152,13 +179,51 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-5">
+    <div className="p-4 lg:p-8 max-w-7xl mx-auto space-y-4">
       <div>
         <h1 className="text-xl font-bold text-gray-900 dark:text-white">Dashboard</h1>
         <p className="text-gray-500 dark:text-gray-400 text-xs mt-0.5">
           {today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
         </p>
       </div>
+
+      {/* Overdue invoices alert */}
+      {overdueInvoices.length > 0 && (
+        <Link to="/invoices" className="flex items-center gap-3 p-3.5 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-2xl active:scale-[0.99] transition-transform">
+          <AlertTriangle size={18} className="text-red-500 flex-shrink-0" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-semibold text-red-800 dark:text-red-300">
+              {overdueInvoices.length} overdue invoice{overdueInvoices.length > 1 ? 's' : ''} —{' '}
+              {formatCurrency(overdueInvoices.reduce((s, i) => s + i.total, 0))}
+            </p>
+            <p className="text-xs text-red-600 dark:text-red-400">Tap to send reminders</p>
+          </div>
+          <ChevronRight size={16} className="text-red-400 flex-shrink-0" />
+        </Link>
+      )}
+
+      {/* Monthly goal progress */}
+      {monthlyGoal > 0 && (
+        <div className="bg-white dark:bg-gray-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-gray-700">
+          <div className="flex items-center justify-between mb-2">
+            <div className="flex items-center gap-2">
+              <Target size={15} className="text-brand-500" />
+              <span className="text-sm font-semibold text-gray-900 dark:text-white">Monthly Goal</span>
+            </div>
+            <span className="text-sm font-bold text-brand-600 dark:text-brand-400">{goalProgress}%</span>
+          </div>
+          <div className="h-3 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-brand-500 to-emerald-500 rounded-full transition-all duration-1000"
+              style={{ width: `${goalProgress}%` }}
+            />
+          </div>
+          <div className="flex justify-between mt-1.5">
+            <span className="text-xs text-gray-500">{formatCurrency(revenueMonth)} earned</span>
+            <span className="text-xs text-gray-400">Goal: {formatCurrency(monthlyGoal)}</span>
+          </div>
+        </div>
+      )}
 
       {/* Money counters */}
       <div className="grid grid-cols-2 gap-3">
@@ -177,32 +242,38 @@ export default function Dashboard() {
           <p className="text-2xl font-bold text-brand-600 dark:text-brand-400 mt-1">{formatCurrency(countYear)}</p>
         </div>
         <div className="stat-card">
-          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">All Time</p>
-          <p className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">{formatCurrency(countAllTime)}</p>
-          <p className="text-xs text-gray-400 mt-0.5">{paidJobs.length} jobs total</p>
+          <p className="text-xs font-medium text-gray-500 dark:text-gray-400">Avg Job (Week)</p>
+          <p className="text-2xl font-bold text-purple-600 dark:text-purple-400 mt-1">{formatCurrency(avgJobValue)}</p>
+          <p className="text-xs text-gray-400 mt-0.5">{weekCompletedJobs.length} jobs</p>
         </div>
       </div>
 
-      {/* Outstanding + quick stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="stat-card flex items-center gap-3 col-span-2 sm:col-span-1">
+      {/* Outstanding */}
+      {outstandingCount > 0 && (
+        <Link to="/invoices" className="flex items-center gap-3 p-4 bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-amber-200 dark:border-amber-800 active:scale-[0.99] transition-transform">
           <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-900/20 flex items-center justify-center flex-shrink-0">
             <AlertCircle size={18} className="text-amber-500" />
           </div>
-          <div>
-            <p className="text-lg font-bold text-gray-900 dark:text-white">{formatCurrency(outstandingTotal)}</p>
+          <div className="flex-1">
+            <p className="text-base font-bold text-gray-900 dark:text-white">{formatCurrency(outstandingTotal)}</p>
             <p className="text-xs text-gray-500">{outstandingCount} unpaid invoice{outstandingCount !== 1 ? 's' : ''}</p>
           </div>
-        </div>
-        <div className="stat-card flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-green-50 dark:bg-green-900/20 flex items-center justify-center flex-shrink-0">
-            <Users size={18} className="text-green-500" />
+          <div className="flex items-center gap-1 text-xs text-amber-600 font-medium">
+            View <ChevronRight size={14} />
           </div>
-          <div>
-            <p className="text-lg font-bold text-gray-900 dark:text-white">{customers.length}</p>
-            <p className="text-xs text-gray-500">{recurringCount} recurring</p>
-          </div>
+        </Link>
+      )}
+
+      {/* Customers summary */}
+      <div className="stat-card flex items-center gap-3">
+        <div className="w-9 h-9 rounded-xl bg-green-50 dark:bg-green-900/20 flex items-center justify-center flex-shrink-0">
+          <Users size={18} className="text-green-500" />
         </div>
+        <div className="flex-1">
+          <p className="text-base font-bold text-gray-900 dark:text-white">{customers.length} customers</p>
+          <p className="text-xs text-gray-500">{recurringCount} on recurring plan</p>
+        </div>
+        <Link to="/customers" className="text-xs text-brand-600 font-medium">View all</Link>
       </div>
 
       {/* Revenue chart */}
@@ -225,7 +296,7 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
-        <ResponsiveContainer width="100%" height={180}>
+        <ResponsiveContainer width="100%" height={160}>
           <BarChart data={chartData} margin={{ top: 0, right: 0, left: -25, bottom: 0 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" className="dark:stroke-gray-700" />
             <XAxis dataKey="period" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
@@ -239,39 +310,52 @@ export default function Dashboard() {
         </ResponsiveContainer>
       </div>
 
-      {/* Today's jobs */}
+      {/* Today's jobs with quick-complete */}
       <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700">
         <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 dark:border-gray-700">
-          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Today's Jobs</h2>
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">
+            Today's Route
+            {todayJobs.length > 0 && <span className="ml-2 text-xs text-gray-400">{todayJobs.filter(j => ['completed','paid'].includes(j.status)).length}/{todayJobs.length} done</span>}
+          </h2>
           <Link to="/jobs" className="text-xs text-brand-600 hover:text-brand-700 font-medium flex items-center gap-1">
-            All jobs <ArrowRight size={12} />
+            All <ArrowRight size={12} />
           </Link>
         </div>
         {todayJobs.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-8 text-center">
             <Calendar size={28} className="text-gray-300 dark:text-gray-600 mb-2" />
-            <p className="text-sm text-gray-400">No jobs scheduled today</p>
+            <p className="text-sm text-gray-400">No jobs today</p>
             <Link to="/jobs" className="text-xs text-brand-600 mt-1">Schedule one →</Link>
           </div>
         ) : (
           <div className="divide-y divide-gray-100 dark:divide-gray-700">
-            {todayJobs.map(job => (
-              <div key={job.id} className="flex items-center gap-3 px-4 py-3">
-                <div className="w-8 h-8 rounded-lg bg-brand-50 dark:bg-brand-900/20 flex items-center justify-center flex-shrink-0">
-                  <Clock size={14} className="text-brand-600 dark:text-brand-400" />
+            {todayJobs.map(job => {
+              const isDone = ['completed', 'paid', 'invoiced'].includes(job.status)
+              return (
+                <div key={job.id} className={`flex items-center gap-3 px-4 py-3 ${isDone ? 'opacity-60' : ''}`}>
+                  <button
+                    onClick={() => !isDone && handleCompleteJob(job.id!)}
+                    className={`w-8 h-8 rounded-full border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                      isDone
+                        ? 'border-emerald-400 bg-emerald-400'
+                        : 'border-gray-300 dark:border-gray-600 hover:border-emerald-400'
+                    }`}
+                  >
+                    {isDone && <CheckCircle2 size={14} className="text-white" />}
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-sm font-medium truncate ${isDone ? 'line-through text-gray-400' : 'text-gray-900 dark:text-white'}`}>
+                      {customerMap[job.customerId] || 'Unknown'}
+                    </p>
+                    <p className="text-xs text-gray-500">{job.scheduledTime}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(job.totalPrice)}</span>
+                    <JobStatusBadge status={job.status} />
+                  </div>
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium text-gray-900 dark:text-white truncate">
-                    {customerMap[job.customerId] || 'Unknown'}
-                  </p>
-                  <p className="text-xs text-gray-500">{job.scheduledTime}</p>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  <span className="text-sm font-bold text-emerald-600 dark:text-emerald-400">{formatCurrency(job.totalPrice)}</span>
-                  <JobStatusBadge status={job.status} />
-                </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </div>
