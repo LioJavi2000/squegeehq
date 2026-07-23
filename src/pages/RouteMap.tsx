@@ -97,27 +97,35 @@ export default function RouteMap() {
     })
     .sort((a, b) => (a.scheduledTime ?? '').localeCompare(b.scheduledTime ?? ''))
 
-  // Initialize stops when jobs load
+  // Wait until BOTH jobs and customers are loaded before geocoding
   useEffect(() => {
-    if (!todayJobs.length || geocodingRef.current) return
+    if (!todayJobs.length || !customers.length || geocodingRef.current) return
     geocodingRef.current = true
+
+    // Build map inside effect so we're guaranteed to have the data
+    const localMap: Record<number, Customer> = {}
+    customers.forEach(c => { if (c.id) localMap[c.id] = c })
 
     const initial: StopData[] = todayJobs.map(job => ({
       job,
-      customer: customerMap[job.customerId],
+      customer: localMap[job.customerId],
       coords: null,
       loading: true,
     }))
     setStops(initial)
 
-    // Geocode sequentially with 1.1s gap to respect Nominatim rate limit
     const geocodeAll = async () => {
       for (let i = 0; i < todayJobs.length; i++) {
         const job = todayJobs[i]
-        const customer = customerMap[job.customerId]
+        const customer = localMap[job.customerId]
         let coords: [number, number] | null = null
-        if (customer?.address) {
-          const addr = `${customer.address.street}, ${customer.address.city}, ${customer.address.state} ${customer.address.zip}`
+        if (customer?.address?.street) {
+          const addr = [
+            customer.address.street,
+            customer.address.city,
+            customer.address.state,
+            customer.address.zip,
+          ].filter(Boolean).join(', ')
           coords = await geocodeAddress(addr)
         }
         setStops(prev => prev.map((s, idx) =>
