@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    /* Prevent double-tap zoom on buttons/links */
+    touch-action: manipulation;
+  }
+
+  /* Safe area for notched phones (iPhone) */
+  .safe-area-pb {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  /* FullCalendar overrides */
+  .fc {
+    --fc-border-color: #e5e7eb;
+    --fc-button-bg-color: #2563eb;
+    --fc-button-border-color: #2563eb;
+    --fc-button-hover-bg-color: #1d4ed8;
+    --fc-button-hover-border-color: #1d4ed8;
+    --fc-button-active-bg-color: #1e40af;
+    --fc-today-bg-color: #eff6ff;
+    --fc-event-bg-color: #2563eb;
+    --fc-event-border-color: #1d4ed8;
+    font-size: 0.85rem;
+  }
+
+  .dark .fc {
+    --fc-border-color: #374151;
+    --fc-page-bg-color: #111827;
+    --fc-neutral-bg-color: #1f2937;
+    --fc-today-bg-color: #1e3a8a33;
+    color: #f9fafb;
+  }
+
+  .dark .fc-col-header-cell-cushion,
+  .dark .fc-daygrid-day-number {
+    color: #d1d5db;
+  }
+
+  .dark .fc-scrollgrid {
+    border-color: #374151;
+  }
+
+  /* Leaflet overrides */
+  .leaflet-container {
+    font-family: 'Inter', sans-serif;
+    border-radius: 0.75rem;
+  }
+
+  .leaflet-popup-content-wrapper {
+    border-radius: 0.75rem;
+    box-shadow: 0 10px 25px -5px rgba(0,0,0,0.15);
+  }
+
+  .leaflet-popup-content {
+    margin: 12px 16px;
+    font-size: 0.875rem;
+  }
+}
+
+@layer components {
+  .stat-card {
+    @apply bg-white dark:bg-gray-800 rounded-2xl p-6 shadow-sm border border-gray-100 dark:border-gray-700;
+  }
+
+  .page-header {
+    @apply text-2xl font-bold text-gray-900 dark:text-white;
+  }
+
+  .section-title {
+    @apply text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider;
+  }
+}
+
+@layer utilities {
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: #d1d5db;
+    border-radius: 2px;
+  }
+}
